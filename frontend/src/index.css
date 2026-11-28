@@ -738,15 +738,6 @@ a:hover {
   color: var(--text-muted);
 }
 
-.step-comment {
-  font-size: 0.8rem;
-  background: var(--bg-main);
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  margin-top: 4px;
-}
-
 /* Image Uploader & Preview */
 .uploader-box {
   border: 2.5px dashed var(--border);

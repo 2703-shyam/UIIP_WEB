@@ -41,13 +41,13 @@ export const AdminDashboard = () => {
 
   const submitted = complaints.filter((c) => c.status === 'Submitted');
   const verified = complaints.filter((c) => c.status === 'Verified');
-  const assigned = complaints.filter((c) => c.status === 'Assigned' || c.status === 'In Progress');
+  const assigned = complaints.filter((c) => ['Assigned', 'In Progress', 'Partially Resolved'].includes(c.status));
   const resolved = complaints.filter((c) => c.status === 'Resolved');
 
   const chartData = [
     { label: 'Submitted', value: submitted.length, color: '#0ea5e9' },
     { label: 'Verified', value: verified.length, color: '#8b5cf6' },
-    { label: 'Assigned / In Progress', value: assigned.length, color: '#f59e0b' },
+    { label: 'Assigned / Active Work', value: assigned.length, color: '#f59e0b' },
     { label: 'Resolved', value: resolved.length, color: '#10b981' }
   ];
 
@@ -99,7 +99,7 @@ export const AdminDashboard = () => {
                   const id = c._id || c.id;
                   return (
                     <tr key={id}>
-                      <td>#{id.substring(0, 8)}</td>
+                      <td>#{c.complaintId || id.substring(0, 8)}</td>
                       <td>{c.description || 'Infrastructure issue'}</td>
                       <td>{new Date(c.createdAt).toLocaleDateString()}</td>
                       <td>

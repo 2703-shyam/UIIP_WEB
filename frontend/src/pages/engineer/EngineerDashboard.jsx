@@ -33,9 +33,10 @@ export const EngineerDashboard = () => {
   if (loading) return <Loading message="Loading engineer dashboard..." />;
   if (error) return <ErrorState message={error} onRetry={fetchAssignments} />;
 
-  const assigned = complaints.filter((c) => c.status === 'Assigned');
-  const inProgress = complaints.filter((c) => c.status === 'In Progress');
-  const resolved = complaints.filter((c) => c.status === 'Resolved');
+  // Filter based on the engineer's individual assignment status
+  const assigned = complaints.filter((c) => (c.myAssignment ? c.myAssignment.status === 'Assigned' : c.status === 'Assigned'));
+  const inProgress = complaints.filter((c) => (c.myAssignment ? c.myAssignment.status === 'In Progress' : c.status === 'In Progress'));
+  const resolved = complaints.filter((c) => (c.myAssignment ? c.myAssignment.status === 'Resolved' : c.status === 'Resolved'));
 
   return (
     <div className="dashboard-page">

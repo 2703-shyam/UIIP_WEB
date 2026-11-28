@@ -15,8 +15,11 @@ export const EngineerComplaints = () => {
     setError(null);
     try {
       const data = await complaintService.getAllComplaints();
-      // Active tasks: Assigned or In Progress
-      const active = (data || []).filter((c) => c.status === 'Assigned' || c.status === 'In Progress');
+      // Active tasks based on myAssignment status
+      const active = (data || []).filter((c) => {
+        const s = c.myAssignment ? c.myAssignment.status : c.status;
+        return s === 'Assigned' || s === 'In Progress';
+      });
       setComplaints(active);
     } catch (err) {
       setError('Failed to fetch assigned work orders.');

@@ -9,7 +9,8 @@ import { Button } from '../../components/common/Button';
 import { EvidencePhotoViewer } from '../../components/complaints/EvidencePhotoViewer';
 import { ResolutionReportView } from '../../components/complaints/ResolutionReportView';
 import { formatDate } from '../../utils/formatDate';
-import { ArrowLeft, MapPin, Calendar, Wrench, CheckCircle } from 'lucide-react';
+import { getDepartmentLabel } from '../../constants/departmentLabels';
+import { ArrowLeft, MapPin, Calendar, Wrench, CheckCircle, Building } from 'lucide-react';
 
 export const EngineerComplaintDetails = () => {
   const { id } = useParams();
@@ -54,6 +55,12 @@ export const EngineerComplaintDetails = () => {
   if (loading) return <Loading message="Loading work order..." />;
   if (error || !complaint) return <ErrorState message={error || 'Work order not found'} onRetry={fetchDetails} />;
 
+  const myStatus = complaint.myAssignment?.status || complaint.status;
+  const isMyResolved = myStatus === 'Resolved';
+  const otherAssignments = (complaint.assignments || []).filter(
+    (a) => a._id?.toString() !== complaint.myAssignment?._id?.toString()
+  );
+
   return (
     <div className="page-container">
       <Link to="/engineer/complaints" className="back-link">
@@ -65,8 +72,13 @@ export const EngineerComplaintDetails = () => {
           <span className="details-id">Task #{complaint._id || complaint.id}</span>
           <h1 className="page-title">{complaint.title || complaint.description || 'Work Order'}</h1>
         </div>
-        <div className="status-badges-row">
+        <div className="status-badges-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <StatusBadge status={complaint.status} type="status" />
+          {complaint.progress?.total > 1 && (
+            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              ({complaint.progress.resolved}/{complaint.progress.total} departments done)
+            </span>
+          )}
           {complaint.priority && <StatusBadge status={complaint.priority} type="priority" />}
         </div>
       </div>
@@ -88,12 +100,12 @@ export const EngineerComplaintDetails = () => {
             title="Citizen Photo & Defect Identification"
           />
 
-          {/* Action Panel for Active Tasks */}
-          {complaint.status !== 'Resolved' && (
+          {/* Action Panel for Active Tasks based on myAssignment.status */}
+          {!isMyResolved && (
             <div className="engineer-action-panel card" style={{ marginTop: '20px', padding: '20px' }}>
-              <h4>Field Engineering Actions</h4>
+              <h4>Field Engineering Actions ({getDepartmentLabel(complaint.myAssignment?.department)})</h4>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '12px' }}>
-                {complaint.status === 'Assigned' && (
+                {myStatus === 'Assigned' && (
                   <Button
                     variant="primary"
                     onClick={handleStartProgress}
@@ -104,7 +116,7 @@ export const EngineerComplaintDetails = () => {
                   </Button>
                 )}
 
-                {(complaint.status === 'In Progress' || complaint.status === 'Assigned') && (
+                {(myStatus === 'In Progress' || myStatus === 'Assigned') && (
                   <Button
                     variant="success"
                     onClick={() => navigate(`/engineer/complaints/${id}/resolve`)}
@@ -117,8 +129,27 @@ export const EngineerComplaintDetails = () => {
             </div>
           )}
 
-          {/* Resolution Report (if already completed) */}
-          {complaint.status === 'Resolved' && (
+          {/* Other departments card */}
+          {otherAssignments.length > 0 && (
+            <div className="card" style={{ marginTop: '20px' }}>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 12px' }}>
+                <Building size={18} /> Other Department Assignments
+              </h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {otherAssignments.map((a) => (
+                  <div key={a._id || a.department} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                    <div>
+                      <strong>{getDepartmentLabel(a.department)}:</strong> {a.engineerId?.name || 'Assigned Engineer'}
+                    </div>
+                    <StatusBadge status={a.status} type="status" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Resolution Report (if my assignment is completed) */}
+          {isMyResolved && (
             <div style={{ marginTop: '20px' }}>
               <ResolutionReportView complaint={complaint} />
             </div>
@@ -132,7 +163,25 @@ export const EngineerComplaintDetails = () => {
               <Calendar size={18} />
               <div>
                 <strong>Assigned Date:</strong>
-                <p>{formatDate(complaint.createdAt)}</p>
+                <p>{formatDate(complaint.myAssignment?.assignedAt || complaint.createdAt)}</p>
+              </div>
+            </div>
+
+            <div className="info-item">
+              <Building size={18} />
+              <div>
+                <strong>My Department:</strong>
+                <p>{getDepartmentLabel(complaint.myAssignment?.department)}</p>
+              </div>
+            </div>
+
+            <div className="info-item">
+              <Wrench size={18} />
+              <div>
+                <strong>My Status:</strong>
+                <div style={{ marginTop: '4px' }}>
+                  <StatusBadge status={myStatus} type="status" />
+                </div>
               </div>
             </div>
 

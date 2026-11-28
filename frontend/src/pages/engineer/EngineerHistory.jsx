@@ -15,7 +15,11 @@ export const EngineerHistory = () => {
     setError(null);
     try {
       const data = await complaintService.getAllComplaints();
-      const resolved = (data || []).filter((c) => c.status === 'Resolved');
+      // Completed history based on myAssignment status
+      const resolved = (data || []).filter((c) => {
+        const s = c.myAssignment ? c.myAssignment.status : c.status;
+        return s === 'Resolved';
+      });
       setHistory(resolved);
     } catch (err) {
       setError('Failed to fetch completion history.');

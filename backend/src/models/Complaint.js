@@ -26,6 +26,7 @@ const complaintSchema = new mongoose.Schema({
   severity: { type: String },
   priority: { type: String },
   department: { type: String },
+  departments: [{ type: String }],
   aiDetection: {
     object: { type: String },
     primaryClass: { type: String },
@@ -66,7 +67,7 @@ const complaintSchema = new mongoose.Schema({
   },
   status: { 
     type: String, 
-    enum: ['Submitted', 'Verified', 'Assigned', 'In Progress', 'Resolved'],
+    enum: ['Submitted', 'Verified', 'Assigned', 'In Progress', 'Partially Resolved', 'Resolved', 'Rejected'],
     default: 'Submitted'
   },
   assignedEngineerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

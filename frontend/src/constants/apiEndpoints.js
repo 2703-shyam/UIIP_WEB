@@ -12,7 +12,8 @@ export const API_ENDPOINTS = {
     RESOLVE: (id) => `/complaints/${id}/resolve`
   },
   ASSIGNMENTS: {
-    BASE: '/assignments'
+    BASE: '/assignments',
+    ONE: (id) => `/assignments/${id}`
   },
   NOTICES: {
     BASE: '/notices',

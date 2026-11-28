@@ -3,6 +3,7 @@ export const COMPLAINT_STATUS = {
   VERIFIED: 'Verified',
   ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In Progress',
+  PARTIALLY_RESOLVED: 'Partially Resolved',
   RESOLVED: 'Resolved',
   REJECTED: 'Rejected'
 };
@@ -12,6 +13,7 @@ export const STATUS_COLORS = {
   [COMPLAINT_STATUS.VERIFIED]: 'secondary',
   [COMPLAINT_STATUS.ASSIGNED]: 'warning',
   [COMPLAINT_STATUS.IN_PROGRESS]: 'primary',
+  [COMPLAINT_STATUS.PARTIALLY_RESOLVED]: 'warning',
   [COMPLAINT_STATUS.RESOLVED]: 'success',
   [COMPLAINT_STATUS.REJECTED]: 'danger'
 };

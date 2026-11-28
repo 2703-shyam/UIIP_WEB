@@ -36,7 +36,8 @@ export const AdminComplaints = () => {
   const filtered = complaints.filter((c) => {
     const matchesSearch =
       (c.title || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.description || '').toLowerCase().includes(search.toLowerCase());
+      (c.description || '').toLowerCase().includes(search.toLowerCase()) ||
+      (c.complaintId || '').toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter ? c.status === statusFilter : true;
     return matchesSearch && matchesStatus;
   });
@@ -74,7 +75,7 @@ export const AdminComplaints = () => {
               <th>Description</th>
               <th>Status</th>
               <th>Priority</th>
-              <th>Department</th>
+              <th>Department(s)</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -84,10 +85,17 @@ export const AdminComplaints = () => {
               const hasPhoto = c.images && c.images.length > 0;
               const photoSrc = hasPhoto ? c.images[0] : null;
               const isLive = c.aiDetection?.isLiveCaptured !== false;
+              const depts = c.departments && c.departments.length > 0 
+                ? c.departments 
+                : (c.department ? [c.department] : []);
+              const activeCount = (c.assignments || []).filter((a) => a.status !== 'Cancelled').length;
+              const canAssignMore = !['Resolved', 'Rejected'].includes(c.status) && (
+                c.status === 'Verified' || (c.departments && c.departments.length > activeCount)
+              );
 
               return (
                 <tr key={id}>
-                  <td>#{id.substring(0, 8)}</td>
+                  <td>#{c.complaintId || id.substring(0, 8)}</td>
                   <td>
                     {photoSrc ? (
                       <Link to={`/admin/complaints/${id}`} className="table-thumb-link" title="Inspect complaint">
@@ -101,6 +109,11 @@ export const AdminComplaints = () => {
                   <td>{(c.description || 'No description provided').slice(0, 90)}</td>
                   <td>
                     <StatusBadge status={c.status} type="status" />
+                    {c.progress?.total > 1 && c.status !== 'Resolved' && (
+                      <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', fontWeight: 500 }}>
+                        ✓ {c.progress.resolved}/{c.progress.total} depts done
+                      </span>
+                    )}
                     {c.status === 'Resolved' && (
                       <span style={{ display: 'block', fontSize: '0.72rem', color: '#059669', fontWeight: 600, marginTop: '2px' }}>
                         ✓ Report Ready
@@ -110,14 +123,26 @@ export const AdminComplaints = () => {
                   <td>
                     {c.priority ? <StatusBadge status={c.priority} type="priority" /> : 'Unassigned'}
                   </td>
-                  <td>{getDepartmentLabel(c.department, 'N/A')}</td>
+                  <td>
+                    {depts.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                        {depts.map((d) => (
+                          <span key={d} style={{ fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                            {getDepartmentLabel(d)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-muted" style={{ fontSize: '0.82rem' }}>N/A</span>
+                    )}
+                  </td>
                   <td className="actions-cell">
                     {c.status === 'Submitted' && (
                       <Link to={`/admin/complaints/${id}/verify`} className="btn btn-sm btn-primary">
                         Verify
                       </Link>
                     )}
-                    {c.status === 'Verified' && (
+                    {c.status !== 'Submitted' && canAssignMore && (
                       <Link to={`/admin/complaints/${id}/verify`} className="btn btn-sm btn-warning">
                         Assign Engineer
                       </Link>

@@ -9,7 +9,10 @@ export const ComplaintCard = ({ complaint, linkPrefix = '/citizen/complaints' })
   const hasPhoto = complaint.images && complaint.images.length > 0;
   const photoSrc = hasPhoto ? complaint.images[0] : null;
   const isLive = complaint.aiDetection?.isLiveCaptured !== false;
-  const isResolved = complaint.status === 'Resolved';
+
+  // Use myAssignment.status if available (for engineers), else complaint.status
+  const displayStatus = complaint.myAssignment ? complaint.myAssignment.status : complaint.status;
+  const isResolved = displayStatus === 'Resolved';
 
   return (
     <div className="complaint-card">
@@ -38,7 +41,7 @@ export const ComplaintCard = ({ complaint, linkPrefix = '/citizen/complaints' })
 
       <div className="card-header">
         <span className="complaint-id">#{id.substring(0, 8)}</span>
-        <StatusBadge status={complaint.status} type="status" />
+        <StatusBadge status={displayStatus} type="status" />
       </div>
 
       <div className="card-body">

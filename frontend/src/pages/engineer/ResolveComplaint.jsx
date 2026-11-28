@@ -8,7 +8,8 @@ import { ImagePreview } from '../../components/complaints/ImagePreview';
 import { FeedbackBanner } from '../../components/common/FeedbackBanner';
 import { haversineMeters } from '../../utils/geo';
 import { RESOLUTION_MAX_ACCURACY_M, RESOLUTION_MAX_DISTANCE_M } from '../../constants/resolution';
-import { CheckCircle, ArrowLeft, FileCheck, MapPin, ShieldCheck, Upload } from 'lucide-react';
+import { getDepartmentLabel } from '../../constants/departmentLabels';
+import { CheckCircle, ArrowLeft, FileCheck, MapPin, ShieldCheck, Upload, Building } from 'lucide-react';
 
 export const ResolveComplaint = () => {
   const { id } = useParams();
@@ -26,8 +27,17 @@ export const ResolveComplaint = () => {
   const deviceInputRef = useRef(null);
 
   useEffect(() => {
-    complaintService.getComplaintById(id).then(setComplaint).catch(() => addToast('Failed to load complaint reference.', 'error')).finally(() => setFetching(false));
-  }, [id]);
+    complaintService.getComplaintById(id)
+      .then((data) => {
+        setComplaint(data);
+        if (data.myAssignment?.status === 'Resolved') {
+          addToast('Your department assignment is already resolved.', 'info');
+          navigate(`/engineer/complaints/${id}`);
+        }
+      })
+      .catch(() => addToast('Failed to load complaint reference.', 'error'))
+      .finally(() => setFetching(false));
+  }, [id, navigate, addToast]);
 
   const handleCapture = (file, previewUrl, meta) => {
     const hasIssueGps = Number.isFinite(complaint?.location?.latitude) && Number.isFinite(complaint?.location?.longitude);
@@ -114,29 +124,59 @@ export const ResolveComplaint = () => {
   const citizenImg = complaint?.images?.[0];
   if (fetching) return <div className="page-container">Loading complaint…</div>;
 
-  return <div className="page-container">
-    <button type="button" className="back-link btn-link" onClick={() => navigate(`/engineer/complaints/${id}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><ArrowLeft size={16} /> Back to Work Order</button>
-    <h1 className="page-title">Submit Field Resolution Report</h1>
-    <p className="page-subtitle">Document repairs completed and add photographic proof at the complaint location.</p>
-    {complaint && <div className="card reference-complaint-card" style={{ marginBottom: 24 }}><div className="reference-card-header"><div><span className="reference-badge">ORIGINAL CITIZEN REPORT</span><h3 style={{ margin: '6px 0 2px' }}>{complaint.aiDetection?.primaryClass || 'Civic Infrastructure Defect'}</h3>{(complaint.location?.address || complaint.locationName) && <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748b', fontSize: '0.88rem' }}><MapPin size={14} />{complaint.location?.address || complaint.locationName}</div>}</div>{citizenImg && <div className="reference-photo-thumb"><img src={citizenImg} alt="Citizen defect" /><span className="thumb-label">Original Photo</span></div>}</div><p className="reference-description">"{complaint.description}"</p></div>}
-    <form onSubmit={handleSubmit} className="card form-container">
-      <div className="form-group"><label className="form-label section-heading-label"><FileCheck size={18} className="text-primary" /> Technical Resolution Summary & Work Log *</label><textarea rows={5} className="form-textarea" placeholder="Detailed report of work done..." value={resolutionDetails} onChange={(e) => setResolutionDetails(e.target.value)} required /></div>
-      <div className="form-group"><label className="form-label">Materials, Machinery or Equipment Used (Optional)</label><input type="text" className="form-input" placeholder="e.g. bitumen, compactor, sanitation crew" value={materialsUsed} onChange={(e) => setMaterialsUsed(e.target.value)} /></div>
-      <div className="form-section">
-        <label className="form-label">Completed Work Evidence Photos (1–4 required) *</label>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>Use the live camera or upload images from your device. Add photos within {RESOLUTION_MAX_DISTANCE_M} m of the issue location with GPS accuracy of {RESOLUTION_MAX_ACCURACY_M} m or better.</p>
-        {cameraError && <FeedbackBanner tone="danger">{cameraError}</FeedbackBanner>}
-        {evidenceImages.length < 4 && !cameraOpen && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button type="button" variant="outline" onClick={() => { setCameraError(''); setCameraOpen(true); }}><span>Open Live Camera</span></Button>
-          <Button type="button" variant="outline" disabled={uploading} onClick={() => deviceInputRef.current?.click()}><Upload size={16} /><span>{uploading ? 'Checking location…' : 'Upload from Device'}</span></Button>
-          <input ref={deviceInputRef} type="file" accept="image/*" multiple onChange={handleDeviceUpload} style={{ display: 'none' }} />
-        </div>}
-        {cameraOpen && <LiveCameraCapture onCapture={handleCapture} onClear={() => setCameraOpen(false)} capturedPhoto={null} allowNativeFallback={false} showAiPanel={false} captureLocation />}
-        <ImagePreview images={evidenceImages.map((item) => item.previewUrl)} onRemove={handleRemove} />
-        {evidenceImages.map((item, index) => <p key={index} style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Photo {index + 1} ({item.source === 'device' ? 'device upload' : 'live capture'}): {item.distanceFromIssueM === null ? 'Issue GPS unavailable; distance check skipped.' : `Added ${Math.round(item.distanceFromIssueM)} m from issue location.`}</p>)}
-        {!!evidenceImages.length && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#059669', fontSize: '0.85rem', marginTop: 10 }}><ShieldCheck size={16} /><span>{evidenceImages.length} live resolution proof photo(s) ready.</span></div>}
-      </div>
-      <div className="form-actions" style={{ marginTop: 24 }}><Button type="submit" variant="success" loading={loading} size="large"><CheckCircle size={18} /> Submit Official Resolution Report</Button><Button variant="outline" onClick={() => navigate(`/engineer/complaints/${id}`)} disabled={loading}>Cancel</Button></div>
-    </form>
-  </div>;
+  return (
+    <div className="page-container">
+      <button type="button" className="back-link btn-link" onClick={() => navigate(`/engineer/complaints/${id}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><ArrowLeft size={16} /> Back to Work Order</button>
+      <h1 className="page-title">Submit Field Resolution Report</h1>
+      <p className="page-subtitle">Document repairs completed and add photographic proof at the complaint location.</p>
+      
+      {complaint && (
+        <div className="card reference-complaint-card" style={{ marginBottom: 24 }}>
+          <div className="reference-card-header">
+            <div>
+              <span className="reference-badge">ORIGINAL CITIZEN REPORT</span>
+              <h3 style={{ margin: '6px 0 2px' }}>{complaint.aiDetection?.primaryClass || 'Civic Infrastructure Defect'}</h3>
+              {(complaint.location?.address || complaint.locationName) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748b', fontSize: '0.88rem' }}>
+                  <MapPin size={14} />{complaint.location?.address || complaint.locationName}
+                </div>
+              )}
+              {complaint.myAssignment?.department && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#0369a1', fontSize: '0.88rem', marginTop: 4, fontWeight: 500 }}>
+                  <Building size={14} /> Your Department: {getDepartmentLabel(complaint.myAssignment.department)}
+                </div>
+              )}
+            </div>
+            {citizenImg && (
+              <div className="reference-photo-thumb">
+                <img src={citizenImg} alt="Citizen defect" />
+                <span className="thumb-label">Original Photo</span>
+              </div>
+            )}
+          </div>
+          <p className="reference-description">"{complaint.description}"</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="card form-container">
+        <div className="form-group"><label className="form-label section-heading-label"><FileCheck size={18} className="text-primary" /> Technical Resolution Summary & Work Log *</label><textarea rows={5} className="form-textarea" placeholder="Detailed report of work done..." value={resolutionDetails} onChange={(e) => setResolutionDetails(e.target.value)} required /></div>
+        <div className="form-group"><label className="form-label">Materials, Machinery or Equipment Used (Optional)</label><input type="text" className="form-input" placeholder="e.g. bitumen, compactor, sanitation crew" value={materialsUsed} onChange={(e) => setMaterialsUsed(e.target.value)} /></div>
+        <div className="form-section">
+          <label className="form-label">Completed Work Evidence Photos (1–4 required) *</label>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>Use the live camera or upload images from your device. Add photos within {RESOLUTION_MAX_DISTANCE_M} m of the issue location with GPS accuracy of {RESOLUTION_MAX_ACCURACY_M} m or better.</p>
+          {cameraError && <FeedbackBanner tone="danger">{cameraError}</FeedbackBanner>}
+          {evidenceImages.length < 4 && !cameraOpen && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button type="button" variant="outline" onClick={() => { setCameraError(''); setCameraOpen(true); }}><span>Open Live Camera</span></Button>
+            <Button type="button" variant="outline" disabled={uploading} onClick={() => deviceInputRef.current?.click()}><Upload size={16} /><span>{uploading ? 'Checking location…' : 'Upload from Device'}</span></Button>
+            <input ref={deviceInputRef} type="file" accept="image/*" multiple onChange={handleDeviceUpload} style={{ display: 'none' }} />
+          </div>}
+          {cameraOpen && <LiveCameraCapture onCapture={handleCapture} onClear={() => setCameraOpen(false)} capturedPhoto={null} allowNativeFallback={false} showAiPanel={false} captureLocation />}
+          <ImagePreview images={evidenceImages.map((item) => item.previewUrl)} onRemove={handleRemove} />
+          {evidenceImages.map((item, index) => <p key={index} style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Photo {index + 1} ({item.source === 'device' ? 'device upload' : 'live capture'}): {item.distanceFromIssueM === null ? 'Issue GPS unavailable; distance check skipped.' : `Added ${Math.round(item.distanceFromIssueM)} m from issue location.`}</p>)}
+          {!!evidenceImages.length && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#059669', fontSize: '0.85rem', marginTop: 10 }}><ShieldCheck size={16} /><span>{evidenceImages.length} live resolution proof photo(s) ready.</span></div>}
+        </div>
+        <div className="form-actions" style={{ marginTop: 24 }}><Button type="submit" variant="success" loading={loading} size="large"><CheckCircle size={18} /> Submit Official Resolution Report</Button><Button variant="outline" onClick={() => navigate(`/engineer/complaints/${id}`)} disabled={loading}>Cancel</Button></div>
+      </form>
+    </div>
+  );
 };

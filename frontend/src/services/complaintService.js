@@ -36,7 +36,19 @@ export const complaintService = {
     return response.data.data;
   },
 
-  // Admin: assign complaint to engineer
+  // Admin: assign complaint to engineer(s)
+  assignEngineers: async (complaintId, assignments) => {
+    const response = await api.post(API_ENDPOINTS.COMPLAINTS.ASSIGN, { complaintId, assignments });
+    return response.data.data;
+  },
+
+  // Admin: cancel an assignment
+  cancelAssignment: async (assignmentId) => {
+    const response = await api.delete(API_ENDPOINTS.ASSIGNMENTS.ONE(assignmentId));
+    return response.data.data;
+  },
+
+  // Legacy compat
   assignEngineer: async (id, assignmentData) => {
     const response = await api.post(API_ENDPOINTS.COMPLAINTS.ASSIGN, {
       complaintId: id,

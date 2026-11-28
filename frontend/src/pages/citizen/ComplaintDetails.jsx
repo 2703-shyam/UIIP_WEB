@@ -10,7 +10,7 @@ import { EvidencePhotoViewer } from '../../components/complaints/EvidencePhotoVi
 import { ResolutionReportView } from '../../components/complaints/ResolutionReportView';
 import { formatDate } from '../../utils/formatDate';
 import { getDepartmentLabel } from '../../constants/departmentLabels';
-import { ArrowLeft, MapPin, Calendar, User, Building, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, MapPin, Calendar, User, Building } from 'lucide-react';
 
 export const ComplaintDetails = () => {
   const { id } = useParams();
@@ -51,6 +51,8 @@ export const ComplaintDetails = () => {
       ? 'Back to Assigned Tasks' 
       : 'Back to My Complaints';
 
+  const activeAssignments = (complaint.assignments || []).filter((a) => a.status !== 'Cancelled');
+
   return (
     <div className="page-container">
       <Link to={backLink} className="back-link">
@@ -62,8 +64,13 @@ export const ComplaintDetails = () => {
           <span className="details-id">Complaint #{complaint._id || complaint.id}</span>
           <h1 className="page-title">{complaint.title || complaint.description || 'Complaint Details'}</h1>
         </div>
-        <div className="status-badges-row">
+        <div className="status-badges-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <StatusBadge status={complaint.status} type="status" />
+          {complaint.progress?.total > 1 && (
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              {complaint.progress.resolved} of {complaint.progress.total} departments done
+            </span>
+          )}
           {complaint.priority && <StatusBadge status={complaint.priority} type="priority" />}
         </div>
       </div>
@@ -115,24 +122,44 @@ export const ComplaintDetails = () => {
               </div>
             )}
 
-            {complaint.department && (
-              <div className="info-item">
-                <Building size={18} />
-                <div>
-                  <strong>Department:</strong>
-                  <p>{getDepartmentLabel(complaint.department)}</p>
+            {/* Assignments list or legacy fields */}
+            {activeAssignments.length > 0 ? (
+              <div className="info-item" style={{ alignItems: 'flex-start' }}>
+                <Building size={18} style={{ marginTop: '3px' }} />
+                <div style={{ width: '100%' }}>
+                  <strong>Assigned Departments:</strong>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+                    {activeAssignments.map((a) => (
+                      <div key={a._id || a.department} style={{ fontSize: '0.88rem' }}>
+                        <div><strong>{getDepartmentLabel(a.department)}:</strong> {a.engineerId?.name || 'Engineer Assigned'}</div>
+                        <div style={{ marginTop: '2px' }}><StatusBadge status={a.status} type="status" /></div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            )}
+            ) : (
+              <>
+                {complaint.department && (
+                  <div className="info-item">
+                    <Building size={18} />
+                    <div>
+                      <strong>Department:</strong>
+                      <p>{getDepartmentLabel(complaint.department)}</p>
+                    </div>
+                  </div>
+                )}
 
-            {complaint.assignedEngineerId && (
-              <div className="info-item">
-                <User size={18} />
-                <div>
-                  <strong>Assigned Engineer:</strong>
-                  <p>{complaint.assignedEngineerId.name || complaint.assignedEngineerId}</p>
-                </div>
-              </div>
+                {complaint.assignedEngineerId && (
+                  <div className="info-item">
+                    <User size={18} />
+                    <div>
+                      <strong>Assigned Engineer:</strong>
+                      <p>{complaint.assignedEngineerId.name || complaint.assignedEngineerId}</p>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

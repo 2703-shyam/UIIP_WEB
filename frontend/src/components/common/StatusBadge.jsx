@@ -18,6 +18,7 @@ const STATUS_PRESENTATION = {
   Verified: { tone: 'ink', icon: ClipboardCheck },
   Assigned: { tone: 'ink', icon: UserRoundCheck },
   'In Progress': { tone: 'ink', icon: Wrench },
+  'Partially Resolved': { tone: 'warning', icon: CircleDot },
   Resolved: { tone: 'success', icon: CircleCheck },
   Rejected: { tone: 'danger', icon: CircleX }
 };
