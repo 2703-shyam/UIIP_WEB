@@ -1,0 +1,14 @@
+# For CUDA on this RTX 2050, install the CUDA wheel first:
+# python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# On CPU-only machines, use:
+# python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+ultralytics
+
+# Inference service
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9   # required for the image upload endpoint
+pillow>=10.0
+numpy>=1.26

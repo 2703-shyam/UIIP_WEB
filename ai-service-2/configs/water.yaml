@@ -1,0 +1,6 @@
+path: "C:/Users/ASUS/OneDrive/Documents/Desktop/Coding/sem_proj/Model/Approach_two/data/water leakage/merged_water_logging"
+train: train/images
+val: valid/images
+test: test/images
+nc: 1
+names: ["water_logging"]

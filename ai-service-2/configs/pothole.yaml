@@ -1,0 +1,6 @@
+path: "C:/Users/ASUS/OneDrive/Documents/Desktop/Coding/sem_proj/Model/Approach_two/data/pothole/pothole_merged_dataset"
+train: train/images
+val: valid/images
+test: test/images
+nc: 1
+names: ["pothole"]

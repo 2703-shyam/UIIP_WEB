@@ -1,0 +1,24 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Keep the three inference weights used by model_registry.py in Git.
+# Ignore other/downloaded checkpoints and training outputs.
+models/*
+!models/pothole.pt
+!models/garbage.pt
+!models/water_logging.pt
+trianed_models/
+weights/
+yolov*.pt
+
+# Local datasets can be large; they are not needed for inference.
+data/
+
+# Ultralytics / local runtime artifacts
+runs/
+*.log
+.env
+.env.*
