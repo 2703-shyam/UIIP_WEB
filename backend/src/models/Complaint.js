@@ -30,6 +30,16 @@ const complaintSchema = new mongoose.Schema({
     object: { type: String },
     primaryClass: { type: String },
     confidence: { type: Number },
+    issues: [{
+      model: { type: String },
+      issue_type: { type: String },
+      department: { type: String },
+      confidence: { type: Number },
+      priority: { type: String },
+      review_conf: { type: Number },
+      score: { type: Number },
+      detection_count: { type: Number }
+    }],
     detections: [{
       class_name: { type: String },
       confidence: { type: Number },

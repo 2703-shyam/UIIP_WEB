@@ -57,25 +57,13 @@ export const ReportIssue = () => {
       console.warn('EXIF inspection:', err);
     }
 
-    // Call ai-service (YOLOv8 model running on http://localhost:8000)
+    // Classify the captured image for staff review.
     try {
       const result = await aiService.classifyImage(file);
       setAiResult(result);
 
-      if (result.primaryClass && !result.needsManualReview) {
-        addToast(
-          `🤖 AI detected ${result.primaryClass} (${Math.round((result.confidence || 0) * 100)}% confidence).`,
-          'success'
-        );
-      } else {
-        addToast('No qualifying issue was detected. Add a description and submit your report.', 'info');
-      }
     } catch (err) {
       console.warn('AI classification failed:', err);
-      addToast(
-        'AI service offline or model loading (http://localhost:8000). You can still describe and submit the issue.',
-        'warning'
-      );
     } finally {
       setIsAnalyzingAi(false);
     }
@@ -161,6 +149,7 @@ export const ReportIssue = () => {
           JSON.stringify({
             primaryClass: aiResult.primaryClass,
             confidence: aiResult.confidence,
+            issues: aiResult.issues,
             detections: aiResult.detections,
             imageSize: aiResult.imageSize,
             thresholdUsed: aiResult.thresholdUsed,
@@ -237,6 +226,7 @@ export const ReportIssue = () => {
             capturedPhoto={capturedPhoto}
             isAnalyzing={isAnalyzingAi}
             aiResult={aiResult}
+            showAiPanel={false}
           />
         </div>
 
@@ -313,3 +303,4 @@ export const ReportIssue = () => {
     </div>
   );
 };
+

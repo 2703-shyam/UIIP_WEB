@@ -259,7 +259,7 @@ export const LiveCameraCapture = ({
           <ShieldCheck size={20} className="shield-icon" />
           <div>
             <strong>Authentic Live Camera Verification</strong>
-            <p>{showAiPanel ? 'Live photo capture verifies genuine on-site civic issues and enables instant AI diagnosis.' : 'Capture a live photo at the complaint location. A precise GPS fix is required.'}</p>
+            <p>{showAiPanel ? 'Live photo capture verifies genuine on-site civic issues and enables instant AI diagnosis.' : captureLocation ? 'Capture a live photo at the complaint location. A precise GPS fix is required.' : 'Capture a live photo of the issue to attach it to your report.'}</p>
           </div>
         </div>
         <span className="live-badge">LIVE ONLY</span>
@@ -431,7 +431,7 @@ export const LiveCameraCapture = ({
               </div>
               <h3>Capture Live On-Site Photo</h3>
               <p>
-              {showAiPanel ? "To prevent false or outdated reports, photos must be taken live using your device's camera. Our AI model will immediately analyze the photo and categorize the issue." : 'Resolution evidence must be captured live on site with a current GPS fix.'}
+              {showAiPanel ? "To prevent false or outdated reports, photos must be taken live using your device's camera. Our AI model will immediately analyze the photo and categorize the issue." : captureLocation ? 'Resolution evidence must be captured live on site with a current GPS fix.' : 'Take a live photo of the issue to include it with your report.'}
               </p>
             </div>
           )}

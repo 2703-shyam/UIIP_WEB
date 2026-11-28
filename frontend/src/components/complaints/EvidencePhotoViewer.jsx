@@ -21,7 +21,8 @@ export const EvidencePhotoViewer = ({
   aiDetection = null, 
   createdAt = null,
   title = "Citizen Evidence & Authenticity Inspection",
-  showDetections = false
+  showDetections = false,
+  showAiDiagnosis = true
 }) => {
   const [selectedImage, setSelectedImage] = useState(images[0] || null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -58,6 +59,26 @@ export const EvidencePhotoViewer = ({
   const detections = showDetections
     ? (aiDetection?.detections?.length ? aiDetection.detections : (reprocessedDetections || []))
     : [];
+  const detectedIssues = aiDetection?.issues?.length
+    ? aiDetection.issues
+    : [...new Map(detections.map((detection) => {
+        const issueType = detection.issue_type || detection.class_name;
+        return [issueType, { issue_type: issueType, confidence: detection.confidence }];
+      })).values()];
+  const detectedDepartments = [...new Set(
+    (aiDetection?.issues?.length
+      ? aiDetection.issues.map((issue) => issue.department)
+      : [aiDetection?.suggestedDepartment]
+    ).filter(Boolean).map((department) => getDepartmentLabel(department))
+  )];
+
+  const issueColor = (issueType = '') => {
+    const normalized = issueType.toLowerCase().replace(/[ -]+/g, '_');
+    if (normalized.includes('pothole')) return '#e11d48';
+    if (normalized.includes('garbage')) return '#16a34a';
+    if (normalized.includes('water') || normalized.includes('logging')) return '#2563eb';
+    return '#7c3aed';
+  };
 
   const reprocessImage = async (event) => {
     event.stopPropagation();
@@ -110,7 +131,7 @@ export const EvidencePhotoViewer = ({
         const width = Math.max(0, Math.min(100 - left, (box.x2 - box.x1) * 100));
         const height = Math.max(0, Math.min(100 - top, (box.y2 - box.y1) * 100));
         return (
-          <div key={`${detection.class_name}-${index}`} className="admin-detection-box" style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}>
+          <div key={`${detection.class_name}-${index}`} className="admin-detection-box" style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, '--detection-color': issueColor(detection.issue_type || detection.class_name) }}>
             <span>{detection.class_name} · {Math.round(detection.confidence * 100)}%</span>
           </div>
         );
@@ -206,7 +227,7 @@ export const EvidencePhotoViewer = ({
       )}
 
       {/* AI Model Diagnosis & Problem Verification Details */}
-      {aiDetection && (
+      {aiDetection && showAiDiagnosis && (
         <div className="ai-verification-meta-card">
           <div className="ai-meta-header">
             <div className="ai-badge-label">
@@ -221,16 +242,23 @@ export const EvidencePhotoViewer = ({
           </div>
 
           <div className="ai-meta-grid">
-            <div className="ai-meta-col">
-              <span className="meta-label">Identified Defect:</span>
-              <strong className="meta-value highlight-problem">
-                {aiDetection.primaryClass || aiDetection.object || 'Civic Infrastructure Defect'}
-              </strong>
-            </div>
-            {aiDetection.suggestedDepartment && (
+            {detectedIssues.length > 0 && (
+              <div className="ai-meta-col ai-detected-issues">
+                <span className="meta-label">Issues detected in photo:</span>
+                <div className="detected-issue-list">
+                  {detectedIssues.map((issue) => (
+                    <span className="detected-issue-chip" key={issue.issue_type} style={{ '--issue-color': issueColor(issue.issue_type) }}>
+                      <strong>{issue.issue_type}</strong>
+                      <span>{Math.round((issue.confidence || 0) * 100)}% confidence</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {detectedDepartments.length > 0 && (
               <div className="ai-meta-col">
                 <span className="meta-label">Routing Dept:</span>
-                <span className="meta-value">{getDepartmentLabel(aiDetection.suggestedDepartment)}</span>
+                <span className="meta-value">{detectedDepartments.join(', ')}</span>
               </div>
             )}
             {aiDetection.priority && (

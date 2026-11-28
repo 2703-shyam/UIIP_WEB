@@ -83,6 +83,7 @@ export const ComplaintDetails = () => {
             images={complaint.images}
             aiDetection={complaint.aiDetection}
             showDetections={role === 'admin'}
+            showAiDiagnosis={false}
             createdAt={complaint.createdAt}
             title="Citizen Submitted Evidence Photo"
           />

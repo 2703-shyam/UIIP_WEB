@@ -65,6 +65,7 @@ export const aiService = {
       routedTo: data.routed_to,
       reviewReason: data.review_reason,
       detections: data.detections || [],
+      issues: data.issues || [],
       imageSize: data.image_size || null,
       thresholdUsed: data.threshold_used,
       inferenceTimeMs: data.inference_time_ms,
